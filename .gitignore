@@ -1,8 +1,32 @@
-output.txt
+# Dependencies
 node_modules
+
+# Build outputs
 dist
 .mastra
-.env.development
-.env
+output.txt
+
+# Database files
 *.db
 *.db-*
+*.db-shm
+*.db-wal
+
+# Environment variables — NEVER push these
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor
+.vscode
+.idea
+*.swp
+*.swo
