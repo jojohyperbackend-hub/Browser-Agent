@@ -71,9 +71,9 @@ npm install @mastra/vector-libsql
 ### 2. Setup `.env`
 
 ```dotenv
-OPENROUTER_API_KEY=sk-or-v1-xxxxxx
-BROWSERBASE_API_KEY=bb_live_xxxxxx
-BROWSERBASE_PROJECT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+OPENROUTER_API_KEY=
+BROWSERBASE_API_KEY=
+BROWSERBASE_PROJECT_ID=
 ```
 
 ### 3. Run
