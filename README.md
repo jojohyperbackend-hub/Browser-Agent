@@ -1,40 +1,155 @@
-# Browser Agent
+# 🤖 Browser Agent — Custom Build
 
-A powerful integration that combines the capabilities of [Browserbase's Stagehand](https://stagehand.dev) with [Mastra](https://mastra.ai/) for advanced web automation, scraping, and AI-powered web interactions.
+> Autonomous web intelligence powered by **Mastra** + **Stagehand** + **OpenRouter**
 
-## Why we built this
+---
 
-This project enables AI agents to interact with web pages through the Mastra framework using Stagehand's browser automation capabilities. It provides tools for web navigation, element observation, data extraction, and action execution, all orchestrated through Mastra's agent system.
+## Apa ini?
 
-## Features
+Project ini adalah AI agent yang bisa browsing internet secara mandiri — bukan cuma scraping biasa, tapi agent yang **berpikir, beradaptasi, dan belajar** dari setiap interaksi.
 
-- **Web Navigation**: Navigate to websites programmatically
-- **Element Observation**: Identify and locate elements on web pages
-- **Action Execution**: Perform actions like clicking buttons or filling forms
-- **Data Extraction**: Extract structured data from web pages
-- **Session Management**: Smart session handling with automatic timeouts and reconnection
-- **AI-Powered Interactions**: Leverage OpenAI models for intelligent web interactions
+Dibangun di atas:
+- **[Mastra](https://mastra.ai/)** — framework untuk orchestrasi AI agent
+- **[Stagehand by Browserbase](https://stagehand.dev)** — browser automation berbasis AI
+- **[OpenRouter](https://openrouter.ai/)** — gateway ke berbagai model AI (pengganti OpenAI langsung)
+
+---
+
+## Apa yang diubah dari template asli?
+
+Template asli menggunakan **OpenAI API** secara langsung. Build ini menggantinya dengan **OpenRouter** supaya bisa pakai model apapun yang tersedia di OpenRouter.
+
+### Perubahan di `src/mastra/agents/web-agent.ts`:
+
+| Aspek | Template Asli | Build Ini |
+|---|---|---|
+| Provider | OpenAI langsung | OpenRouter via `createOpenAI` custom baseURL |
+| Model | `openai/gpt-4o-mini` | `xiaomi/mimo-v2-flash` |
+| Memory | `new Memory()` default | Memory penuh dengan vector store + semantic recall |
+| System prompt | Instruksi dasar | Framework THINK→ACT→REFLECT→ADAPT |
+| Embedder | — | `openai/text-embedding-3-small` via OpenRouter |
+| Vector store | — | LibSQL lokal (`memory.db`) |
+
+---
+
+## Fitur tambahan di build ini
+
+**🔄 Reasoning Loop Wajib**
+Sebelum setiap action, agent menjalankan loop internal: THINK → ACT → REFLECT → ADAPT. Agent tidak asal eksekusi.
+
+**🔁 Auto-Retry Engine**
+Kalau gagal, agent tidak langsung menyerah. Ada 5 eskalasi strategi berbeda sebelum akhirnya report ke user.
+
+**📚 Long-Term Memory**
+Agent ingat pattern dari sesi-sesi sebelumnya menggunakan semantic recall + LibSQL vector store lokal. Semakin sering dipakai, semakin pintar.
+
+**⚡ Working Memory**
+Agent bisa update "mental state"-nya sendiri secara real-time selama sesi berjalan.
+
+**🧠 Self-Improvement Directive**
+Di akhir setiap task, agent evaluasi dirinya sendiri: *"Apa yang versi 10x lebih pintar dari saya lakukan berbeda?"*
+
+---
 
 ## Prerequisites
 
-- [OpenAI API key](https://platform.openai.com/api-keys) — used by default, but you can swap in any model
-- [Browserbase API key](https://browserbase.com/) — for page scraping
+- [OpenRouter API key](https://openrouter.ai/) — pengganti OpenAI key
+- [Browserbase API key](https://browserbase.com/) — untuk browser automation
+
+---
 
 ## Quickstart 🚀
 
-1. **Clone the template**
-   - Run `npx create-mastra@latest --template browsing-agent` to scaffold the project locally.
-2. **Add your API keys**
-   - Copy `.env.example` to `.env` and fill in your keys.
-3. **Start the dev server**
-   - Run `npm run dev` and open [localhost:4111](http://localhost:4111) to try it out.
+### 1. Clone & install
 
-## Making it yours
+```bash
+npx create-mastra@latest --template browsing-agent
+cd template-browsing-agent
+npm install @mastra/vector-libsql
+```
 
-Open Studio and select the "Web Assistant" agent.
+### 2. Setup `.env`
 
-## About Mastra templates
+```dotenv
+OPENROUTER_API_KEY=sk-or-v1-xxxxxx
+BROWSERBASE_API_KEY=bb_live_xxxxxx
+BROWSERBASE_PROJECT_ID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+```
 
-[Mastra templates](https://mastra.ai/templates) are ready-to-use projects that show off what you can build — clone one, poke around, and make it yours. They live in the [Mastra monorepo](https://github.com/mastra-ai/mastra) and are automatically synced to standalone repositories for easier cloning.
+### 3. Run
 
-Want to contribute? See [CONTRIBUTING.md](https://github.com/mastra-ai/mastra/blob/main/templates/template-browsing-agent/CONTRIBUTING.md).
+```bash
+npm run dev
+```
+
+Buka [localhost:4111](http://localhost:4111) → pilih agent **"Web Assistant"**
+
+---
+
+## Struktur Project
+
+```
+└── 📁template-browsing-agent
+    └── 📁src
+        └── 📁lib
+            └── stage-hand.ts        # Stagehand session manager
+        └── 📁mastra
+            └── 📁agents
+                └── web-agent.ts     # ⭐ Agent utama (file yang dimodifikasi)
+            └── 📁tools
+                ├── page-act-tool.ts
+                ├── page-extract-tool.ts
+                ├── page-navigate-tool.ts
+                └── page-observe-tool.ts
+            └── index.ts
+    ├── memory.db                    # Auto-generated: vector store lokal
+    ├── .env
+    └── package.json
+```
+
+---
+
+## Cara Kerja Agent
+
+```
+User Request
+     │
+     ▼
+[DECOMPOSE] Pecah jadi atomic steps
+     │
+     ▼
+[THINK] Recall memory + form hypothesis
+     │
+     ▼
+[ACT] Execute tool (navigate/observe/act/extract)
+     │
+     ▼
+[REFLECT] Evaluasi hasil → OPTIMAL / ACCEPTABLE / SUBOPTIMAL
+     │
+     ├── SUBOPTIMAL → [ADAPT] Ganti strategi, retry
+     │
+     └── OPTIMAL → [STORE] Simpan pattern ke memory
+          │
+          ▼
+    [REPORT] Summary + confidence score
+```
+
+---
+
+## Tech Stack
+
+| Library | Versi | Fungsi |
+|---|---|---|
+| `@mastra/core` | latest | Agent framework |
+| `@mastra/memory` | latest | Memory management |
+| `@mastra/vector-libsql` | latest | Vector store lokal |
+| `@ai-sdk/openai` | latest | OpenAI-compatible provider |
+| `@browserbasehq/stagehand` | latest | Browser automation |
+
+---
+
+## Credits
+
+- Template asli: [Mastra Templates](https://mastra.ai/templates)
+- Browser automation: [Stagehand by Browserbase](https://stagehand.dev)
+- Model gateway: [OpenRouter](https://openrouter.ai/)
